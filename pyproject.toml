@@ -1,0 +1,16 @@
+[project]
+name = "comfyui-joyai"
+description = "JoyAI-Image-Edit (16B MMDiT + Qwen3-VL-8B) instruction image editing for ComfyUI."
+version = "0.1.0"
+license = { text = "Apache-2.0" }
+requires-python = ">=3.10"
+dependencies = []
+
+[project.urls]
+Repository = "https://github.com/Nynxz/ComfyUI-JoyAI"
+
+[tool.comfy]
+PublisherId = "nynxz"
+DisplayName = "ComfyUI JoyAI"
+Icon = "https://avatars.githubusercontent.com/u/60878743?v=4"
+Repository = "https://github.com/Nynxz/ComfyUI-JoyAI"
