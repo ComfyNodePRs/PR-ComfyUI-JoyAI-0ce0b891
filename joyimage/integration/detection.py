@@ -27,22 +27,19 @@ _ATTENTION_QKV = (
 
 
 def _metadata_says_plus(metadata) -> bool:
-    """Return true only for an explicit JoyAI Image Edit Plus metadata tag.
+    """Return true only for the canonical JoyAI-Image-Edit-Plus metadata tag.
 
-    Base and Plus use the same tensor shapes and state-dict names, so no key
-    inspection can distinguish them. Safetensors metadata is the only safe
-    automatic signal; untagged Plus files must use Load JoyImage Edit Plus
-    Model, which supplies this explicit selection.
+    Base and Plus use the same tensor shapes and state-dict names (verified
+    against the official Diffusers conversion scripts: identical config and
+    identical module structure), so no key inspection can distinguish them.
+    The single authoritative signal is the ``joyimage_variant`` safetensors
+    metadata key, written into the file when it is packed for ComfyUI. An
+    untagged single-file checkpoint is treated as Base.
     """
     if not metadata:
         return False
-    values = " ".join(f"{key} {value}" for key, value in metadata.items()).lower()
-    return (
-        "joyimage_variant plus" in values
-        or "joyimage edit plus" in values
-        or "joyai image edit plus" in values
-        or ("joy" in values and "image" in values and "edit" in values and "plus" in values)
-    )
+    variant = metadata.get("joyimage_variant")
+    return isinstance(variant, str) and variant.strip().lower() == "plus"
 
 
 def _is_joyimage(state_dict, key_prefix):

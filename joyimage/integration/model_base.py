@@ -26,21 +26,27 @@ from .model import JoyImageEditPlusTransformer3DModel, JoyImageTransformer3DMode
 class JoyImage(BaseModel):
     # JoyImageEdit: 6D stacking + [last, first, ...] rotation, plus hard-wired guidance rescale,
     # are deliberately handled HERE (not in the transformer) so the transformer stays 5D-in / 5D-out.
+
+    # The original checkpoint keeps attention weights directly under each
+    # double_blocks.<n>; the comfy transformer nests them under .attn. Diffusers'
+    # conversion performs this same move, so remapping here means a user never has
+    # to rewrite a 16B checkpoint to use this node. Shared by JoyImagePlus.
+    _ATTENTION_SUFFIXES = (
+        "img_attn_qkv.", "img_attn_q_norm.", "img_attn_k_norm.", "img_attn_proj.",
+        "txt_attn_qkv.", "txt_attn_q_norm.", "txt_attn_k_norm.", "txt_attn_proj.",
+    )
+
     def __init__(self, model_config, model_type=ModelType.FLOW, device=None):
         super().__init__(model_config, model_type, device=device, unet_model=JoyImageTransformer3DModel)
         self.memory_usage_factor_conds = ("ref_latents",)
 
     def load_model_weights(self, sd, unet_prefix="", assign=False):
         """Accept both original and Diffusers-style JoyImage attention keys."""
-        attention_suffixes = (
-            "img_attn_qkv.", "img_attn_q_norm.", "img_attn_k_norm.", "img_attn_proj.",
-            "txt_attn_qkv.", "txt_attn_q_norm.", "txt_attn_k_norm.", "txt_attn_proj.",
-        )
         block_prefix = f"{unet_prefix}double_blocks."
         for key in list(sd.keys()):
             if not key.startswith(block_prefix) or ".attn." in key:
                 continue
-            for suffix in attention_suffixes:
+            for suffix in self._ATTENTION_SUFFIXES:
                 marker = f".{suffix}"
                 if marker in key:
                     remapped_key = key.replace(marker, f".attn.{suffix}")
@@ -184,17 +190,6 @@ class JoyImagePlus(JoyImage):
     while keeping the operation confined to this custom node.
     """
 
-    _ATTENTION_SUFFIXES = (
-        "img_attn_qkv.",
-        "img_attn_q_norm.",
-        "img_attn_k_norm.",
-        "img_attn_proj.",
-        "txt_attn_qkv.",
-        "txt_attn_q_norm.",
-        "txt_attn_k_norm.",
-        "txt_attn_proj.",
-    )
-
     def __init__(self, model_config, model_type=ModelType.FLOW, device=None):
         BaseModel.__init__(
             self,
@@ -205,28 +200,8 @@ class JoyImagePlus(JoyImage):
         )
         self.memory_usage_factor_conds = ("ref_latents",)
 
-    def load_model_weights(self, sd, unet_prefix="", assign=False):
-        """Accept the official Plus checkpoint layout as well as Diffusers layout.
-
-        The original checkpoint keeps attention weights directly under each
-        ``double_blocks.<n>`` module.  The Comfy transformer nests the same
-        weights in ``.attn``.  Diffusers' conversion script performs this exact
-        key move, so doing it here means a user does not need to rewrite a
-        16B checkpoint merely to use the custom node.
-        """
-        block_prefix = f"{unet_prefix}double_blocks."
-        for key in list(sd.keys()):
-            if not key.startswith(block_prefix) or ".attn." in key:
-                continue
-            for suffix in self._ATTENTION_SUFFIXES:
-                marker = f".{suffix}"
-                if marker in key:
-                    remapped_key = key.replace(marker, f".attn.{suffix}")
-                    if remapped_key not in sd:
-                        sd[remapped_key] = sd[key]
-                    del sd[key]
-                    break
-        return BaseModel.load_model_weights(self, sd, unet_prefix, assign=assign)
+    # load_model_weights (attention-key remap) is inherited from JoyImage — the
+    # official Plus checkpoint and Diffusers layouts share the same key move.
 
     def extra_conds(self, **kwargs):
         out = BaseModel.extra_conds(self, **kwargs)

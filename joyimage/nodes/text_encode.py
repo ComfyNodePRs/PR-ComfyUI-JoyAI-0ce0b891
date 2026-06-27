@@ -1,15 +1,15 @@
-"""``TextEncodeJoyImageEdit`` — the one JoyAI-Image-Edit-specific node.
+"""JoyAI-Image-Edit conditioning nodes.
 
-Vendored verbatim from the ComfyUI native integration PR
-(Comfy-Org/ComfyUI#14428, comfy_extras/nodes_joyimage.py); only the
-``ComfyExtension`` / ``comfy_entrypoint`` wrapper is dropped because this custom
-node exposes its nodes through the top-level ``ComfyExtension`` in ``__init__``.
+  * ``TextEncodeJoyImageEdit`` — single-reference Edit. Vendored from the ComfyUI
+    native integration PR (Comfy-Org/ComfyUI#14428).
+  * ``TextEncodeJoyImageEditPlus`` — Edit Plus, 1–5 references via a single
+    auto-growing ``image`` input (``io.Autogrow``), each independently bucketed.
 
-It buckets the input image to JoyImage's aspect-ratio grid, encodes the prompt
-with the image via the Qwen3-VL-8B encoder, VAE-encodes the resized image as the
-reference latent, and attaches it to the conditioning. Wire it for BOTH the
-positive and negative prompt (the edit model requires every conditioning to
-carry a reference latent).
+Both bucket each input image to JoyImage's aspect-ratio grid, encode the prompt
+with the image(s) via the Qwen3-VL-8B encoder, VAE-encode the resized image(s) as
+reference latent(s), and attach them to the conditioning. Wire either for BOTH the
+positive and negative prompt — the edit model requires every conditioning to carry
+a reference latent.
 """
 
 import comfy.utils
@@ -108,6 +108,8 @@ class TextEncodeJoyImageEdit(io.ComfyNode):
 class TextEncodeJoyImageEditPlus(io.ComfyNode):
     """Encode 1–5 independently bucketed references for JoyAI Edit Plus."""
 
+    MAX_IMAGES = 5
+
     @classmethod
     def define_schema(cls):
         return io.Schema(
@@ -118,11 +120,18 @@ class TextEncodeJoyImageEditPlus(io.ComfyNode):
                 io.Clip.Input("clip"),
                 io.String.Input("prompt", multiline=True, dynamic_prompts=True),
                 io.Vae.Input("vae"),
-                io.Image.Input("image1"),
-                io.Image.Input("image2", optional=True),
-                io.Image.Input("image3", optional=True),
-                io.Image.Input("image4", optional=True),
-                io.Image.Input("image5", optional=True),
+                # One auto-growing image socket: connect image1 and a fresh image2
+                # appears, up to 5. Order is semantic — image1…image5 map to the
+                # Qwen visual blocks and the reference-latent sequence in order.
+                io.Autogrow.Input(
+                    "images",
+                    template=io.Autogrow.TemplateNames(
+                        io.Image.Input("image"),
+                        names=[f"image{i}" for i in range(1, cls.MAX_IMAGES + 1)],
+                        min=1,
+                    ),
+                    tooltip="1–5 reference images, each independently bucketed to its own aspect-ratio bucket.",
+                ),
             ],
             outputs=[
                 io.Conditioning.Output(),
@@ -131,20 +140,14 @@ class TextEncodeJoyImageEditPlus(io.ComfyNode):
         )
 
     @classmethod
-    def execute(
-        cls,
-        clip,
-        prompt,
-        vae,
-        image1,
-        image2=None,
-        image3=None,
-        image4=None,
-        image5=None,
-    ) -> io.NodeOutput:
-        sources = [image for image in (image1, image2, image3, image4, image5) if image is not None]
-        # image1 is required by the schema; retain this explicit guard for
-        # programmatic API callers and clearer diagnostics.
+    def execute(cls, clip, prompt, vae, images: io.Autogrow.Type) -> io.NodeOutput:
+        # Autogrow delivers only the connected sockets; iterate the template names
+        # in order so image1…image5 keep their semantic reference order.
+        sources = [
+            images[name]
+            for i in range(1, cls.MAX_IMAGES + 1)
+            if (name := f"image{i}") in images and images[name] is not None
+        ]
         if not sources:
             raise ValueError("JoyImageEditPlus requires at least one reference image.")
 
