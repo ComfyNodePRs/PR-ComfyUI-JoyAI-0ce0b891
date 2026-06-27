@@ -1,0 +1,638 @@
+{
+  "id": "a1b2c3d4-e5f6-4789-90ab-cdef01234567",
+  "revision": 0,
+  "last_node_id": 65,
+  "last_link_id": 86,
+  "nodes": [
+    {
+      "id": 3,
+      "type": "UNETLoader",
+      "pos": [
+        -30,
+        340
+      ],
+      "size": [
+        380,
+        90
+      ],
+      "flags": {},
+      "order": 0,
+      "mode": 0,
+      "showAdvanced": false,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "MODEL",
+          "type": "MODEL",
+          "links": [
+            13
+          ]
+        }
+      ],
+      "properties": {
+        "cnr_id": "comfy-core",
+        "ver": "0.3.50",
+        "Node name for S&R": "UNETLoader",
+        "models": [
+          {
+            "name": "joyai_image_edit_bf16.safetensors",
+            "url": "",
+            "directory": "diffusion_models"
+          }
+        ]
+      },
+      "widgets_values": [
+        "joyai_image_edit_bf16.safetensors",
+        "default"
+      ]
+    },
+    {
+      "id": 4,
+      "type": "CLIPLoader",
+      "pos": [
+        -30,
+        470
+      ],
+      "size": [
+        380,
+        120
+      ],
+      "flags": {},
+      "order": 1,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "CLIP",
+          "type": "CLIP",
+          "links": [
+            78,
+            83
+          ]
+        }
+      ],
+      "properties": {
+        "cnr_id": "comfy-core",
+        "ver": "0.3.50",
+        "Node name for S&R": "CLIPLoader",
+        "models": [
+          {
+            "name": "qwen_3vl_8b_joyimage_bf16.safetensors",
+            "url": "",
+            "directory": "text_encoders"
+          }
+        ]
+      },
+      "widgets_values": [
+        "qwen3vl_8b_fp8_scaled.safetensors",
+        "joyimage",
+        "default"
+      ]
+    },
+    {
+      "id": 5,
+      "type": "VAELoader",
+      "pos": [
+        -30,
+        630
+      ],
+      "size": [
+        380,
+        80
+      ],
+      "flags": {},
+      "order": 2,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "VAE",
+          "type": "VAE",
+          "links": [
+            8,
+            9,
+            79,
+            84
+          ]
+        }
+      ],
+      "properties": {
+        "cnr_id": "comfy-core",
+        "ver": "0.3.50",
+        "Node name for S&R": "VAELoader",
+        "models": [
+          {
+            "name": "wan_2.1_vae.safetensors",
+            "url": "https://huggingface.co/Comfy-Org/Qwen-Image_ComfyUI/resolve/main/split_files/vae/qwen_image_vae.safetensors",
+            "directory": "vae"
+          }
+        ]
+      },
+      "widgets_values": [
+        "wan_2.1_vae.safetensors"
+      ]
+    },
+    {
+      "id": 8,
+      "type": "VAEEncode",
+      "pos": [
+        210,
+        280
+      ],
+      "size": [
+        225,
+        8
+      ],
+      "flags": {
+        "collapsed": true
+      },
+      "order": 7,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "pixels",
+          "type": "IMAGE",
+          "link": 82
+        },
+        {
+          "name": "vae",
+          "type": "VAE",
+          "link": 8
+        }
+      ],
+      "outputs": [
+        {
+          "name": "LATENT",
+          "type": "LATENT",
+          "links": [
+            12
+          ]
+        }
+      ],
+      "properties": {
+        "cnr_id": "comfy-core",
+        "ver": "0.3.50",
+        "Node name for S&R": "VAEEncode"
+      },
+      "widgets_values": [],
+      "color": "#232",
+      "bgcolor": "#353"
+    },
+    {
+      "id": 10,
+      "type": "KSampler",
+      "pos": [
+        620,
+        -40
+      ],
+      "size": [
+        300,
+        560
+      ],
+      "flags": {},
+      "order": 8,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "model",
+          "type": "MODEL",
+          "link": 13
+        },
+        {
+          "name": "positive",
+          "type": "CONDITIONING",
+          "link": 80
+        },
+        {
+          "name": "negative",
+          "type": "CONDITIONING",
+          "link": 86
+        },
+        {
+          "name": "latent_image",
+          "type": "LATENT",
+          "link": 12
+        }
+      ],
+      "outputs": [
+        {
+          "name": "LATENT",
+          "type": "LATENT",
+          "links": [
+            14
+          ]
+        }
+      ],
+      "properties": {
+        "cnr_id": "comfy-core",
+        "ver": "0.3.50",
+        "Node name for S&R": "KSampler"
+      },
+      "widgets_values": [
+        42,
+        "fixed",
+        40,
+        4,
+        "euler",
+        "simple",
+        1
+      ]
+    },
+    {
+      "id": 11,
+      "type": "VAEDecode",
+      "pos": [
+        930,
+        -90
+      ],
+      "size": [
+        225,
+        8
+      ],
+      "flags": {
+        "collapsed": true
+      },
+      "order": 9,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "samples",
+          "type": "LATENT",
+          "link": 14
+        },
+        {
+          "name": "vae",
+          "type": "VAE",
+          "link": 9
+        }
+      ],
+      "outputs": [
+        {
+          "name": "IMAGE",
+          "type": "IMAGE",
+          "links": [
+            20
+          ]
+        }
+      ],
+      "properties": {
+        "cnr_id": "comfy-core",
+        "ver": "0.3.50",
+        "Node name for S&R": "VAEDecode"
+      },
+      "widgets_values": []
+    },
+    {
+      "id": 13,
+      "type": "MarkdownNote",
+      "pos": [
+        -30,
+        -90
+      ],
+      "size": [
+        304.609375,
+        8
+      ],
+      "flags": {
+        "collapsed": true
+      },
+      "order": 3,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [],
+      "title": "JoyAI Image Edit — local model setup",
+      "properties": {},
+      "widgets_values": [
+        "## Required models (place under ComfyUI/models/)\n\n**diffusion_models/**\n- `joyai_image_edit_bf16.safetensors`\n\n**text_encoders/**\n- `qwen_3vl_8b_joyimage_bf16.safetensors`  (Qwen3-VL 8B, JoyImage fine-tune)\n\n**vae/**\n- `wan_2.1_vae.safetensors`  (AutoencoderKLWan; reusable with Wan2.1/Hunyuan-Video stacks)\n\nLocal staging: `/pfs/huangfeice/checkpoints/jdopensource/JoyAI-Image-Edit-ComfyUI-Staged/split_files/`\n\n## Edit-model wiring contract\n\n**Both the positive AND negative `TextEncodeJoyImageEdit` must receive `image` and `vae`.** Diffusers' pipeline builds `latent_model_input = cat([image_latents, noise_latents])` once and feeds it to both `noise_pred` and `noise_pred_uncond`. ComfyUI's CFG path runs `extra_conds` independently per conditioning, so the ref must be wired into both. Empty negative prompts still need `image`+`vae`.\n\n## Spatial alignment contract (architectural, not a workflow choice)\n\nJoyImage stacks reference latents along a new n-slot dimension and rotates `[ref, noise] -> [noise, ref]` at the model boundary. This requires `noise.spatial == ref.spatial` exactly — unlike QwenImage (seq-dim cat, tolerates different spatial).\n\nThe node enforces this by:\n1. snapping the input image to the nearest 1024-base bucket internally (matches diffusers `image_processor.py` BUCKETS),\n2. emitting the bucketed image as a second output,\n3. feeding that bucketed image into `VAEEncode` (for noise) **and** into the negative `TextEncodeJoyImageEdit` (for the negative ref).\n\nThis is why there is **no `ImageScaleToTotalPixels`** in front of the encoder path: bucketing happens inside the node, so both the noise latent and both reference latents land on the same H/W.\n\n## Sampler defaults (matches diffusers reference)\n\n| | value |\n|---|---|\n| steps | 40 |\n| cfg   | 4.0 |\n| sampler | euler |\n| scheduler | simple |\n\n**Flow shift (1.5) and the t-scale come from the model config**, not a node. JoyImage's `BASE` config in `supported_models.py` carries `sampling_settings = {\"multiplier\": 1000, \"shift\": 1.5}` and `model_base.JoyImage` runs under `ModelType.FLOW` (`ModelSamplingDiscreteFlow`). Do **not** insert a `ModelSamplingAuraFlow`/`ModelSamplingFlux` node — it would force `multiplier=1.0`, collapsing the trained t∈[0,1000] range back to t∈[0,1] and producing pure noise. Wire `UNETLoader` straight into `KSampler`, exactly as Qwen Image Edit ships.\n\n**Do not add `CFGNorm`** — JoyImage builds guidance-rescale into `_apply_model` directly; stacking another `sampler_cfg_function` raises by design.\n\nThe `CLIPLoader` `type` field is cosmetic for this checkpoint — state-dict sniffing routes Qwen3-VL JoyImage TE regardless of the dropdown value. Pick `joyimage` for clarity."
+      ],
+      "color": "#222",
+      "bgcolor": "#000"
+    },
+    {
+      "id": 14,
+      "type": "PreviewImage",
+      "pos": [
+        930,
+        -40
+      ],
+      "size": [
+        490,
+        560
+      ],
+      "flags": {},
+      "order": 10,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "images",
+          "type": "IMAGE",
+          "link": 20
+        }
+      ],
+      "outputs": [
+        {
+          "name": "images",
+          "type": "IMAGE",
+          "links": null
+        }
+      ],
+      "properties": {
+        "cnr_id": "comfy-core",
+        "ver": "0.26.0",
+        "Node name for S&R": "PreviewImage"
+      },
+      "widgets_values": []
+    },
+    {
+      "id": 16,
+      "type": "LoadImage",
+      "pos": [
+        -30,
+        -40
+      ],
+      "size": [
+        230,
+        340
+      ],
+      "flags": {},
+      "order": 4,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "IMAGE",
+          "type": "IMAGE",
+          "links": [
+            77,
+            85
+          ]
+        },
+        {
+          "name": "MASK",
+          "type": "MASK",
+          "links": null
+        }
+      ],
+      "properties": {
+        "cnr_id": "comfy-core",
+        "ver": "0.3.50",
+        "Node name for S&R": "LoadImage"
+      },
+      "widgets_values": [
+        "ComfyUI_temp_msimc_00002_.png [temp]",
+        "image"
+      ]
+    },
+    {
+      "id": 64,
+      "type": "TextEncodeJoyImageEdit",
+      "pos": [
+        210,
+        -40
+      ],
+      "size": [
+        400,
+        230
+      ],
+      "flags": {},
+      "order": 5,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "clip",
+          "type": "CLIP",
+          "link": 78
+        },
+        {
+          "name": "vae",
+          "type": "VAE",
+          "link": 79
+        },
+        {
+          "name": "image",
+          "type": "IMAGE",
+          "link": 77
+        }
+      ],
+      "outputs": [
+        {
+          "name": "CONDITIONING",
+          "type": "CONDITIONING",
+          "links": [
+            80
+          ]
+        },
+        {
+          "name": "image",
+          "type": "IMAGE",
+          "links": [
+            82
+          ]
+        }
+      ],
+      "properties": {
+        "aux_id": "Nynxz/ComfyUI-JoyAI",
+        "ver": "db8ba232d0006120ef6f70a3348b459239c46be6",
+        "Node name for S&R": "TextEncodeJoyImageEdit"
+      },
+      "widgets_values": [
+        "change the background to a beach and the mans suit to beach attire, board shorts, singlet and thongs"
+      ]
+    },
+    {
+      "id": 65,
+      "type": "TextEncodeJoyImageEdit",
+      "pos": [
+        210,
+        230
+      ],
+      "size": [
+        225,
+        8
+      ],
+      "flags": {
+        "collapsed": true
+      },
+      "order": 6,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "clip",
+          "type": "CLIP",
+          "link": 83
+        },
+        {
+          "name": "vae",
+          "type": "VAE",
+          "link": 84
+        },
+        {
+          "name": "image",
+          "type": "IMAGE",
+          "link": 85
+        }
+      ],
+      "outputs": [
+        {
+          "name": "CONDITIONING",
+          "type": "CONDITIONING",
+          "links": [
+            86
+          ]
+        },
+        {
+          "name": "image",
+          "type": "IMAGE",
+          "links": []
+        }
+      ],
+      "properties": {
+        "aux_id": "Nynxz/ComfyUI-JoyAI",
+        "ver": "db8ba232d0006120ef6f70a3348b459239c46be6",
+        "Node name for S&R": "TextEncodeJoyImageEdit"
+      },
+      "widgets_values": [
+        ""
+      ]
+    }
+  ],
+  "links": [
+    [
+      8,
+      5,
+      0,
+      8,
+      1,
+      "VAE"
+    ],
+    [
+      9,
+      5,
+      0,
+      11,
+      1,
+      "VAE"
+    ],
+    [
+      12,
+      8,
+      0,
+      10,
+      3,
+      "LATENT"
+    ],
+    [
+      13,
+      3,
+      0,
+      10,
+      0,
+      "MODEL"
+    ],
+    [
+      14,
+      10,
+      0,
+      11,
+      0,
+      "LATENT"
+    ],
+    [
+      20,
+      11,
+      0,
+      14,
+      0,
+      "IMAGE"
+    ],
+    [
+      77,
+      16,
+      0,
+      64,
+      2,
+      "IMAGE"
+    ],
+    [
+      78,
+      4,
+      0,
+      64,
+      0,
+      "CLIP"
+    ],
+    [
+      79,
+      5,
+      0,
+      64,
+      1,
+      "VAE"
+    ],
+    [
+      80,
+      64,
+      0,
+      10,
+      1,
+      "CONDITIONING"
+    ],
+    [
+      82,
+      64,
+      1,
+      8,
+      0,
+      "IMAGE"
+    ],
+    [
+      83,
+      4,
+      0,
+      65,
+      0,
+      "CLIP"
+    ],
+    [
+      84,
+      5,
+      0,
+      65,
+      1,
+      "VAE"
+    ],
+    [
+      85,
+      16,
+      0,
+      65,
+      2,
+      "IMAGE"
+    ],
+    [
+      86,
+      65,
+      0,
+      10,
+      2,
+      "CONDITIONING"
+    ]
+  ],
+  "groups": [],
+  "config": {},
+  "extra": {
+    "ds": {
+      "scale": 0.9350000000000179,
+      "offset": [
+        274.85674144318295,
+        5.949440477366449
+      ]
+    },
+    "frontendVersion": "1.47.2",
+    "VHS_latentpreview": false,
+    "VHS_latentpreviewrate": 0,
+    "VHS_MetadataImage": true,
+    "VHS_KeepIntermediate": true
+  },
+  "version": 0.4
+}
